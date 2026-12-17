@@ -1,13 +1,30 @@
 import random
-import numpy as np
 
-vector = np.zeros(13, dtype=int)
+import numpy as np
+from tabulate import tabulate
+
+vector = np.zeros((13, 5), dtype=int)
 vector2 = np.zeros(13, dtype=int)
 vector3 = [1, 2, 3, 4, 5, 6]
-matrix = np.zeros((13, 2), dtype=float)  # PROB. VECTOR. [0] EMP., [1] THEOR.
+matrix = np.zeros(
+    (13, 3, 5), dtype=float
+)  # *AXIS 1: PROB. VECTOR. [0] EMP., [1] THEOR. [2] ERROR.
 
-rolls = 200000
+max_rolls = 200000
+rolls = [100, 1000, 10000, 100000, max_rolls]
+
 possible_pairs = 36
+
+# OUTPUT
+
+headers = [
+    "Sum",
+    "Observed Count",
+    "Diff. Ways",
+    "Empirical Probability",
+    "Theoretical Probability",
+    "Error",
+]
 
 
 def dice_roll_sum():
@@ -31,24 +48,89 @@ def dices_sum_different_forms(target_sum):
     return n
 
 
-for roll in range(rolls):
-    sumDices = dice_roll_sum()
+def copy_vector(col):
 
-    vector[sumDices] += 1
+    for i in range(2, 13):
+        vector[i][col] = vector[i][4]
+
+
+def prob_and_error_calc(i, k):
+
+    matrix[i][0][k] = vector[i][k] / rolls[k]
+    matrix[i][1][k] = vector2[i] / possible_pairs
+    matrix[i][2][k] = abs(matrix[i][0][k] - matrix[i][1][k])
+
+
+def rows_factory(k):
+
+    rows = []
+
+    print("\n")
+    print(f"\t\t\tTotal number of simulations: {rolls[k]}")
+    print("\n")
+
+    for i in range(2, 13):
+        rows.append(
+            [
+                i,
+                vector[i][k],
+                vector2[i],
+                matrix[i][0][k],
+                matrix[i][1][k],
+                matrix[i][2][k],
+            ]
+        )
+
+    print(
+        tabulate(
+            rows,
+            headers,
+            tablefmt="grid",
+            floatfmt=(".0f", ".0f", ".0f", ".6f", ".6f", ".6f"),
+        )
+    )
+
+    rows = []
+
+
+def vector_logic():
+
+    col = 0
+    for roll in range(max_rolls):
+        sumDices = dice_roll_sum()
+
+        vector[sumDices][4] += 1
+
+        if roll == 99:
+            copy_vector(col)
+
+        if roll == 999:
+            col += 1
+            copy_vector(col)
+
+        if roll == 9999:
+            col += 1
+            copy_vector(col)
+
+        if roll == 99999:
+            col += 1
+            copy_vector(col)
+
+
+def prob_and_error():
+    for i in range(2, 13):
+        for k in range(5):
+            prob_and_error_calc(i, k)
 
 
 for i in range(2, 13):
     forms = dices_sum_different_forms(i)
     vector2[i] = forms
 
+# *MAIN*
 
-for i in range(2, 13):
-    matrix[i][0] = vector[i] / rolls
-    matrix[i][1] = vector2[i] / possible_pairs
-    error = abs(matrix[i][0] - matrix[i][1])
+vector_logic()
+prob_and_error()
 
-    print(
-        f"Sum: {i}\nTotal number of sums:\t{vector[i]}\nNumber of different ways for this sum:\t{vector2[i]}\nEmpirical probability:\t{matrix[i][0]:.4f}\nTheoretical probability:\t{matrix[i][1]:.4f}\nError:\t{error:.8f}"
-    )
-
-    print("\n")
+for k in range(5):
+    rows_factory(k)
